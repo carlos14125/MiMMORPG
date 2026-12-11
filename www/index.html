@@ -3,112 +3,243 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Mi MMORPG</title>
+<title>Tibia-Helmo HD</title>
 <style>
-  body { margin: 0; background: #111; color: #eee; font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
-  canvas { background: #000; border: 2px solid #444; max-width: 100vw; max-height: 62vh; image-rendering: pixelated; }
-  #hud { width: 100%; padding: 10px; background: #1e1e24; display: flex; justify-content: space-between; font-size: 13px; box-sizing: border-box; }
-  #controles { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 65px); gap: 8px; }
-  button { height: 58px; background: #2c2c38; color: white; border: 1px solid #555; border-radius: 12px; font-size: 22px; }
-  button:active { background: #4a4a5e; }
+  * { box-sizing: border-box; user-select: none; }
+  body { margin: 0; background: #0d0d12; color: #f1f1f1; font-family: 'Segoe UI', sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
+  #top-bar { background: linear-gradient(180deg, #252530, #181820); padding: 6px 10px; border-bottom: 1px solid #3a3a4a; display: flex; justify-content: space-between; font-size: 12px; }
+  #stats-bar { background: #14141a; padding: 5px 10px; display: flex; gap: 10px; font-size: 11px; border-bottom: 1px solid #2a2a35; flex-wrap: wrap; }
+  .badge { background: #262633; padding: 2px 7px; border-radius: 6px; border: 1px solid #3f3f52; }
+  #canvas-wrap { position: relative; flex: 1; display: flex; justify-content: center; align-items: center; background: #050508; overflow: hidden; }
+  canvas { width: 100%; height: 100%; object-fit: cover; }
+  #panel-inferior { height: 165px; background: #16161e; border-top: 2px solid #2f2f3d; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 48px); gap: 5px; }
+  .acciones { display: grid; grid-template-columns: repeat(2, 68px); gap: 8px; }
+  button { height: 48px; background: linear-gradient(180deg, #323242, #22222e); color: #fff; border: 1px solid #52526b; border-radius: 10px; font-size: 18px; box-shadow: 0 3px 0 #111; }
+  button:active { transform: translateY(2px); box-shadow: none; }
+  .btn-act { font-size: 11px; font-weight: bold; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .btn-atk { background: linear-gradient(180deg, #8b1e24, #5c1115); border-color: #b82830; }
 </style>
 </head>
 <body>
-  <div id="hud">
-    <span id="info-zona">🛡️ Ciudad (Protegida)</span>
-    <span id="info-estado">Conectando...</span>
+  <div id="top-bar">
+    <span id="hud-nombre">Cargando...</span>
+    <span id="hud-arma">⚔️ Daga Oxidada</span>
+    <span id="hud-conn">🟡 Conectando</span>
   </div>
-  <canvas id="juego" width="800" height="560"></canvas>
-
-  <div id="controles">
-    <div></div><button onclick="mover(0,-1)">⬆️</button><div></div>
-    <button onclick="mover(-1,0)">⬅️</button><button onclick="mover(0,1)">⬇️</button><button onclick="mover(1,0)">➡️</button>
+  <div id="stats-bar">
+    <span class="badge" id="hud-hp">❤️ 100/100</span>
+    <span class="badge" id="hud-lvl">⭐ Nvl 1</span>
+    <span class="badge" id="hud-inv">🪵 0 | ⛏️ 0 | 💰 15</span>
+  </div>
+  <div id="canvas-wrap">
+    <canvas id="juego" width="640" height="480"></canvas>
+  </div>
+  <div id="panel-inferior">
+    <div class="dpad">
+      <div></div><button onclick="mover(0,-1)">▲</button><div></div>
+      <button onclick="mover(-1,0)">◀</button><button onclick="mover(0,1)">▼</button><button onclick="mover(1,0)">▶</button>
+    </div>
+    <div class="acciones">
+      <button class="btn-act btn-atk" onclick="enviar('atacar')">⚔️<span>Atacar</span></button>
+      <button class="btn-act" onclick="enviar('interactuar')">⛏️<span>Talar/Minar</span></button>
+      <button class="btn-act" onclick="enviar('montura')">🐎<span>Montura</span></button>
+      <button class="btn-act" onclick="enviar('viajar')">⛵<span>Barco</span></button>
+    </div>
   </div>
 
 <script>
 const canvas = document.getElementById('juego');
 const ctx = canvas.getContext('2d');
-const TILE = 40;
-let miId = null, mapa = [], jugadores = {}, tiempo = 0;
+const TILE = 48;
+let miId = null, mapa = [], jugadores = {}, monstruos = [], efectos = [], tiempo = 0, ultimoPaso = 0;
 
 const host = location.hostname || '127.0.0.1';
 const ws = new WebSocket(`ws://${host}:3000`);
 
-ws.onopen = () => document.getElementById('info-estado').innerText = '🟢 En línea';
-ws.onclose = () => document.getElementById('info-estado').innerText = '🔴 Sin servidor';
+ws.onopen = () => document.getElementById('hud-conn').innerText = '🟢 Online';
+ws.onclose = () => document.getElementById('hud-conn').innerText = '🔴 Offline';
 
 ws.onmessage = (e) => {
-  const data = JSON.parse(e.data);
-  if (data.tipo === 'init') { miId = data.id; mapa = data.mapa; jugadores = data.jugadores; }
-  if (data.tipo === 'nuevo' || data.tipo === 'actualizar') { jugadores[data.jugador.id] = data.jugador; actualizarHUD(); }
-  if (data.tipo === 'desconectar') { delete jugadores[data.id]; }
+  const d = JSON.parse(e.data);
+  if (d.tipo === 'init') { miId = d.id; mapa = d.mapa; jugadores = d.jugadores; monstruos = d.monstruos; actualizarHUD(); }
+  if (d.tipo === 'nuevo' || d.tipo === 'actualizar') { jugadores[d.jugador.id] = d.jugador; actualizarHUD(); }
+  if (d.tipo === 'desconectar') delete jugadores[d.id];
+  if (d.tipo === 'monstruos') monstruos = d.monstruos;
+  if (d.tipo === 'mapa_tile') { if (mapa[d.y]) mapa[d.y][d.x] = d.val; }
+  if (d.tipo === 'efecto') efectos.push({ x: d.x, y: d.y, texto: d.texto, vida: 30 });
 };
 
+function enviar(tipo) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ tipo })); }
+
 function mover(dx, dy) {
-  if (ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ tipo: 'mover', dx, dy }));
-  }
+  const ahora = Date.now();
+  const yo = jugadores[miId];
+  const delay = (yo && yo.montura) ? 90 : 180; // Montura duplica velocidad
+  if (ahora - ultimoPaso < delay) return;
+  ultimoPaso = ahora;
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ tipo: 'mover', dx, dy }));
 }
 
 function actualizarHUD() {
-  const yo = jugadores[miId];
-  if (!yo || !mapa[yo.y]) return;
-  const celda = mapa[yo.y][yo.x];
-  document.getElementById('info-zona').innerText = celda === 4 ? '🛡️ Ciudad (Protegida)' : '⚔️ Tierras Salvajes';
+  const p = jugadores[miId];
+  if (!p) return;
+  document.getElementById('hud-nombre').innerText = `${p.id}`;
+  document.getElementById('hud-arma').innerText = `⚔️ ${p.arma}`;
+  document.getElementById('hud-hp').innerText = `❤️ ${p.hp}/${p.maxHp}`;
+  document.getElementById('hud-lvl').innerText = `⭐ Nvl ${p.nivel} (${p.xp}xp)`;
+  document.getElementById('hud-inv').innerText = `🪵 ${p.inv.madera} | ⛏️ ${p.inv.hierro} | 💰 ${p.inv.oro}`;
 }
 
-function dibujar() {
-  tiempo += 0.05;
+function dibujarTile(t, x, y, px, py) {
+  if (t === 1) { // Agua con brillo y olas
+    const ola = Math.sin(tiempo * 2 + x + y) * 12;
+    ctx.fillStyle = `rgb(18, ${95 + ola}, 175)`;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(px + 8, py + 14 + Math.sin(tiempo + x)*3, 18, 2);
+    return;
+  }
+
+  // Base de hierba detallada
+  ctx.fillStyle = (x + y) % 2 === 0 ? '#2b6a38' : '#266032';
+  ctx.fillRect(px, py, TILE, TILE);
+  // Briznas de hierba
+  ctx.fillStyle = '#388547';
+  ctx.fillRect(px + 10, py + 12, 3, 5);
+  ctx.fillRect(px + 32, py + 28, 3, 5);
+
+  if (t === 2) { // Camino empedrado/tierra
+    ctx.fillStyle = '#8c6943';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#735434';
+    ctx.fillRect(px + 6, py + 8, 10, 8);
+    ctx.fillRect(px + 26, py + 26, 12, 9);
+  } else if (t === 3) { // Pino 2.5D con tronco y sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(px + 26, py + 38, 16, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4a2e16'; // Tronco
+    ctx.fillRect(px + 20, py + 24, 8, 14);
+    ctx.fillStyle = '#184e27'; // Copa baja
+    ctx.beginPath(); ctx.moveTo(px + 24, py + 6); ctx.lineTo(px + 6, py + 28); ctx.lineTo(px + 42, py + 28); ctx.fill();
+    ctx.fillStyle = '#246b37'; // Copa alta
+    ctx.beginPath(); ctx.moveTo(px + 24, py - 2); ctx.lineTo(px + 10, py + 18); ctx.lineTo(px + 38, py + 18); ctx.fill();
+  } else if (t === 4) { // Adoquines Ciudad
+    ctx.fillStyle = '#5c636a';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.strokeStyle = '#43494f';
+    ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+  } else if (t === 5) { // Muro de Fortaleza 2.5D
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#495057';
+    ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 12);
+  } else if (t === 6) { // Muelle de madera + Barco
+    ctx.fillStyle = '#6f4518';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#a47148';
+    ctx.fillRect(px + 4, py + 6, TILE - 8, 12);
+    ctx.fillRect(px + 4, py + 26, TILE - 8, 12);
+  } else if (t === 7) { // Roca con veta de hierro brillante
+    ctx.fillStyle = '#4a4e69';
+    ctx.beginPath(); ctx.arc(px + 24, py + 26, 17, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#c9ada7';
+    ctx.fillRect(px + 16, py + 18, 7, 7);
+    ctx.fillRect(px + 26, py + 24, 6, 6);
+  } else if (t === 8) { // Yunque de Herrería
+    ctx.fillStyle = '#5c636a'; ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#212529';
+    ctx.fillRect(px + 12, py + 20, 24, 10);
+    ctx.fillRect(px + 18, py + 30, 12, 8);
+  }
+}
+
+function dibujarEntidad(x, y, nombre, hp, maxHp, colorCuerpo, esMontura, arma) {
+  const px = x * TILE, py = y * TILE;
+  // Sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(px + 24, py + 40, 14, 7, 0, 0, Math.PI*2); ctx.fill();
+
+  if (esMontura) { // Caballo marrón
+    ctx.fillStyle = '#7f4f24';
+    ctx.fillRect(px + 10, py + 22, 28, 14);
+    ctx.fillRect(px + 30, py + 14, 8, 12);
+  }
+
+  const offsetY = esMontura ? -7 : 0;
+  // Armadura / Cuerpo
+  ctx.fillStyle = colorCuerpo;
+  ctx.fillRect(px + 15, py + 18 + offsetY, 18, 18);
+  // Cabeza
+  ctx.fillStyle = '#ffcdb2';
+  ctx.fillRect(px + 17, py + 8 + offsetY, 14, 11);
+  // Casco
+  ctx.fillStyle = '#adb5bd';
+  ctx.fillRect(px + 16, py + 6 + offsetY, 16, 5);
+
+  if (arma) { // Espada en mano
+    ctx.fillStyle = '#e9ecef';
+    ctx.fillRect(px + 34, py + 12 + offsetY, 4, 16);
+  }
+
+  // Barra de vida estilo Tibia
+  const pct = Math.max(0, hp / maxHp);
+  ctx.fillStyle = '#000'; ctx.fillRect(px + 6, py - 4 + offsetY, 36, 5);
+  ctx.fillStyle = pct > 0.5 ? '#2ec4b6' : '#e71d36';
+  ctx.fillRect(px + 7, py - 3 + offsetY, 34 * pct, 3);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(nombre, px + 24, py - 8 + offsetY);
+}
+
+function loop() {
+  tiempo += 0.03;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const yo = jugadores[miId];
+  if (yo && mapa.length) {
+    ctx.save();
+    // Cámara centrada en el jugador
+    const camX = canvas.width / 2 - (yo.x * TILE + TILE / 2);
+    const camY = canvas.height / 2 - (yo.y * TILE + TILE / 2);
+    ctx.translate(camX, camY);
 
-  for (let y = 0; y < mapa.length; y++) {
-    for (let x = 0; x < mapa[y].length; x++) {
-      const t = mapa[y][x];
-      const px = x * TILE, py = y * TILE;
-
-      if (t === 0) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#2e6f40' : '#2a663b';
-        ctx.fillRect(px, py, TILE, TILE);
-      } else if (t === 1) {
-        const ola = Math.sin(tiempo + x + y) * 10;
-        ctx.fillStyle = `rgb(25, ${105 + ola}, 190)`;
-        ctx.fillRect(px, py, TILE, TILE);
-      } else if (t === 2) {
-        ctx.fillStyle = '#9c7a54';
-        ctx.fillRect(px, py, TILE, TILE);
-      } else if (t === 3) {
-        ctx.fillStyle = '#2e6f40';
-        ctx.fillRect(px, py, TILE, TILE);
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath(); ctx.arc(px + 22, py + 26, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1b4332';
-        ctx.beginPath(); ctx.arc(px + 20, py + 18, 15, 0, Math.PI * 2); ctx.fill();
-      } else if (t === 4) {
-        ctx.fillStyle = '#6c757d';
-        ctx.fillRect(px, py, TILE, TILE);
-        ctx.strokeStyle = '#495057';
-        ctx.strokeRect(px, py, TILE, TILE);
+    for (let y = 0; y < mapa.length; y++) {
+      for (let x = 0; x < mapa[y].length; x++) {
+        dibujarTile(mapa[y][x], x, y, x * TILE, y * TILE);
       }
     }
-  }
 
-  for (let id in jugadores) {
-    const p = jugadores[id];
-    const px = p.x * TILE, py = p.y * TILE;
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.ellipse(px + 20, py + 33, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = p.color;
-    ctx.fillRect(px + 10, py + 10, 20, 22);
-    ctx.fillStyle = '#00ff00';
-    ctx.fillRect(px + 6, py - 4, 28, 4);
+    // Dibujar Barco visual en ambos muelles
+    ctx.fillStyle = '#582f0e';
+    ctx.fillRect(29 * TILE + 8, 9 * TILE + 12, 32, 24);
     ctx.fillStyle = '#fff';
-    ctx.font = '11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.id, px + 20, py - 8);
+    ctx.fillRect(29 * TILE + 22, 9 * TILE + 2, 12, 14);
+
+    monstruos.forEach(m => {
+      if (m.hp > 0) dibujarEntidad(m.x, m.y, `${m.nombre} [${m.nivel}]`, m.hp, m.maxHp, m.color, false, false);
+    });
+
+    for (let id in jugadores) {
+      const p = jugadores[id];
+      dibujarEntidad(p.x, p.y, p.id, p.hp, p.maxHp, '#3a86ff', p.montura, true);
+    }
+
+    // Textos flotantes de daño
+    efectos.forEach((ef, idx) => {
+      ctx.fillStyle = '#ffbe0b';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(ef.texto, ef.x * TILE + 24, ef.y * TILE - (30 - ef.vida));
+      ef.vida--;
+      if (ef.vida <= 0) efectos.splice(idx, 1);
+    });
+
+    ctx.restore();
   }
-  requestAnimationFrame(dibujar);
+  requestAnimationFrame(loop);
 }
-dibujar();
+loop();
 </script>
 </body>
 </html>
