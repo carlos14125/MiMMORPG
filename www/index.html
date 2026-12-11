@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mi MMORPG</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+  canvas { background: #000; border: 2px solid #444; max-width: 100vw; max-height: 62vh; image-rendering: pixelated; }
+  #hud { width: 100%; padding: 10px; background: #1e1e24; display: flex; justify-content: space-between; font-size: 13px; box-sizing: border-box; }
+  #controles { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 65px); gap: 8px; }
+  button { height: 58px; background: #2c2c38; color: white; border: 1px solid #555; border-radius: 12px; font-size: 22px; }
+  button:active { background: #4a4a5e; }
+</style>
+</head>
+<body>
+  <div id="hud">
+    <span id="info-zona">🛡️ Ciudad (Protegida)</span>
+    <span id="info-estado">Conectando...</span>
+  </div>
+  <canvas id="juego" width="800" height="560"></canvas>
+
+  <div id="controles">
+    <div></div><button onclick="mover(0,-1)">⬆️</button><div></div>
+    <button onclick="mover(-1,0)">⬅️</button><button onclick="mover(0,1)">⬇️</button><button onclick="mover(1,0)">➡️</button>
+  </div>
+
+<script>
+const canvas = document.getElementById('juego');
+const ctx = canvas.getContext('2d');
+const TILE = 40;
+let miId = null, mapa = [], jugadores = {}, tiempo = 0;
+
+const host = location.hostname || '127.0.0.1';
+const ws = new WebSocket(`ws://${host}:3000`);
+
+ws.onopen = () => document.getElementById('info-estado').innerText = '🟢 En línea';
+ws.onclose = () => document.getElementById('info-estado').innerText = '🔴 Sin servidor';
+
+ws.onmessage = (e) => {
+  const data = JSON.parse(e.data);
+  if (data.tipo === 'init') { miId = data.id; mapa = data.mapa; jugadores = data.jugadores; }
+  if (data.tipo === 'nuevo' || data.tipo === 'actualizar') { jugadores[data.jugador.id] = data.jugador; actualizarHUD(); }
+  if (data.tipo === 'desconectar') { delete jugadores[data.id]; }
+};
+
+function mover(dx, dy) {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ tipo: 'mover', dx, dy }));
+  }
+}
+
+function actualizarHUD() {
+  const yo = jugadores[miId];
+  if (!yo || !mapa[yo.y]) return;
+  const celda = mapa[yo.y][yo.x];
+  document.getElementById('info-zona').innerText = celda === 4 ? '🛡️ Ciudad (Protegida)' : '⚔️ Tierras Salvajes';
+}
+
+function dibujar() {
+  tiempo += 0.05;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < mapa.length; y++) {
+    for (let x = 0; x < mapa[y].length; x++) {
+      const t = mapa[y][x];
+      const px = x * TILE, py = y * TILE;
+
+      if (t === 0) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#2e6f40' : '#2a663b';
+        ctx.fillRect(px, py, TILE, TILE);
+      } else if (t === 1) {
+        const ola = Math.sin(tiempo + x + y) * 10;
+        ctx.fillStyle = `rgb(25, ${105 + ola}, 190)`;
+        ctx.fillRect(px, py, TILE, TILE);
+      } else if (t === 2) {
+        ctx.fillStyle = '#9c7a54';
+        ctx.fillRect(px, py, TILE, TILE);
+      } else if (t === 3) {
+        ctx.fillStyle = '#2e6f40';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(px + 22, py + 26, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b4332';
+        ctx.beginPath(); ctx.arc(px + 20, py + 18, 15, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 4) {
+        ctx.fillStyle = '#6c757d';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#495057';
+        ctx.strokeRect(px, py, TILE, TILE);
+      }
+    }
+  }
+
+  for (let id in jugadores) {
+    const p = jugadores[id];
+    const px = p.x * TILE, py = p.y * TILE;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath(); ctx.ellipse(px + 20, py + 33, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px + 10, py + 10, 20, 22);
+    ctx.fillStyle = '#00ff00';
+    ctx.fillRect(px + 6, py - 4, 28, 4);
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.id, px + 20, py - 8);
+  }
+  requestAnimationFrame(dibujar);
+}
+dibujar();
+</script>
+</body>
+</html>
