@@ -3,25 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tibia-Helmo Pixel HD</title>
+<title>Tibia-Helmo v4</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body { margin: 0; background: #0b0c10; color: #f1f1f1; font-family: 'Segoe UI', sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
-  #top-bar { background: linear-gradient(180deg, #232530, #15161d); padding: 6px 10px; border-bottom: 1px solid #3a3d4d; display: flex; justify-content: space-between; font-size: 12px; }
-  #stats-bar { background: #121318; padding: 5px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; border-bottom: 1px solid #282a36; }
-  .badge { background: #222430; padding: 3px 7px; border-radius: 5px; border: 1px solid #3b3e52; }
+  #top-bar { background: linear-gradient(180deg, #232530, #15161d); padding: 5px 10px; border-bottom: 1px solid #3a3d4d; display: flex; justify-content: space-between; font-size: 11px; }
+  #stats-bar { background: #121318; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; border-bottom: 1px solid #282a36; }
+  #mision-bar { background: #1a1d29; padding: 3px 10px; font-size: 11px; color: #ffd166; border-bottom: 1px solid #2e3347; text-align: center; }
+  .badge { background: #222430; padding: 2px 6px; border-radius: 5px; border: 1px solid #3b3e52; }
   #canvas-wrap { position: relative; flex: 1; background: #050508; overflow: hidden; }
   canvas { width: 100%; height: 100%; image-rendering: pixelated; }
-  #mochila-modal { display: none; position: absolute; top: 10px; right: 10px; width: 220px; background: rgba(22, 24, 32, 0.96); border: 2px solid #5c617a; border-radius: 8px; padding: 10px; z-index: 10; box-shadow: 0 6px 20px rgba(0,0,0,0.8); }
-  #mochila-modal h4 { margin: 0 0 8px 0; font-size: 13px; color: #ffd166; border-bottom: 1px solid #3b3e52; padding-bottom: 4px; }
+  .modal { display: none; position: absolute; top: 10px; right: 10px; width: 230px; background: rgba(20, 22, 30, 0.97); border: 2px solid #5c617a; border-radius: 8px; padding: 10px; z-index: 10; box-shadow: 0 6px 20px rgba(0,0,0,0.85); }
+  .modal h4 { margin: 0 0 8px 0; font-size: 13px; color: #ffd166; border-bottom: 1px solid #3b3e52; padding-bottom: 4px; display: flex; justify-content: space-between; }
   .item-btn { width: 100%; text-align: left; background: #2a2d3d; border: 1px solid #484d66; color: #fff; padding: 6px 8px; margin-bottom: 5px; border-radius: 5px; font-size: 11px; }
   .item-btn.activo { border-color: #06d6a0; background: #1d3b38; }
-  #panel-inferior { height: 165px; background: #14151c; border-top: 2px solid #2b2d3b; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
-  .dpad { display: grid; grid-template-columns: repeat(3, 48px); gap: 5px; }
-  .acciones { display: grid; grid-template-columns: repeat(2, 68px); gap: 8px; }
-  button.ctrl { height: 48px; background: linear-gradient(180deg, #323545, #20222d); color: #fff; border: 1px solid #52566e; border-radius: 10px; font-size: 18px; box-shadow: 0 3px 0 #0d0e12; }
+  #panel-inferior { height: 170px; background: #14151c; border-top: 2px solid #2b2d3b; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 46px); gap: 5px; }
+  .acciones { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+  button.ctrl { height: 46px; background: linear-gradient(180deg, #323545, #20222d); color: #fff; border: 1px solid #52566e; border-radius: 10px; font-size: 16px; box-shadow: 0 3px 0 #0d0e12; }
   button.ctrl:active { transform: translateY(2px); box-shadow: none; }
-  .btn-act { font-size: 10px; font-weight: bold; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .btn-act { font-size: 9px; font-weight: bold; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .btn-atk { background: linear-gradient(180deg, #9b2226, #661215) !important; border-color: #ca3439 !important; }
 </style>
 </head>
@@ -33,17 +34,28 @@
   </div>
   <div id="stats-bar">
     <span class="badge" id="hud-hp">❤️ 100/100</span>
+    <span class="badge" id="hud-mp">💧 60/60</span>
     <span class="badge" id="hud-lvl">⭐ Nvl 1</span>
-    <span class="badge" id="hud-inv">🪵0 ⛏️0 💰25</span>
-    <button style="background:#3a3f54;color:#ffd166;border:1px solid #5c6382;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:bold;" onclick="toggleMochila()">🎒 Mochila</button>
+    <span class="badge" id="hud-inv">💰40 🪵0 ⛏️0</span>
+    <button style="background:#3a3f54;color:#ffd166;border:1px solid #5c6382;border-radius:5px;padding:3px 7px;font-size:11px;font-weight:bold;" onclick="toggleModal('mochila-modal')">🎒</button>
   </div>
+  <div id="mision-bar">📜 Sin misión activa (Habla con el Capitán Jack en la ciudad)</div>
 
   <div id="canvas-wrap">
     <canvas id="juego" width="640" height="480"></canvas>
-    <div id="mochila-modal">
-      <h4>🎒 Mochila y Arsenal</h4>
+
+    <!-- Mochila -->
+    <div id="mochila-modal" class="modal">
+      <h4><span>🎒 Arsenal y Equipo</span><span onclick="toggleModal('mochila-modal')">✖</span></h4>
       <div id="lista-arsenal"></div>
       <div id="info-skills" style="font-size:10px;color:#adb5bd;margin-top:6px;"></div>
+    </div>
+
+    <!-- Tienda Alquimista -->
+    <div id="tienda-modal" class="modal">
+      <h4><span>🧪 Alquimista Maya</span><span onclick="toggleModal('tienda-modal')">✖</span></h4>
+      <button class="item-btn" onclick="enviar('comprar', { item: 'hp' })">❤️ Poción de Vida (+50 HP) — 10 💰</button>
+      <button class="item-btn" onclick="enviar('comprar', { item: 'mp' })">💧 Poción de Maná (+40 MP) — 10 💰</button>
     </div>
   </div>
 
@@ -54,9 +66,11 @@
     </div>
     <div class="acciones">
       <button class="ctrl btn-act btn-atk" onclick="enviar('atacar')">⚔️<span>Atacar</span></button>
-      <button class="ctrl btn-act" onclick="enviar('interactuar')">⛏️<span>Talar/Minar</span></button>
+      <button class="ctrl btn-act" onclick="enviar('interactuar')">💬<span>Hablar/Talar</span></button>
       <button class="ctrl btn-act" onclick="enviar('montura')">🐎<span>Montura</span></button>
       <button class="ctrl btn-act" onclick="enviar('viajar')">⛵<span>Barco</span></button>
+      <button class="ctrl btn-act" onclick="enviar('usar_pocion', { clase: 'hp' })">❤️<span id="txt-php">Poc.HP (2)</span></button>
+      <button class="ctrl btn-act" onclick="enviar('usar_pocion', { clase: 'mp' })">💧<span id="txt-pmp">Poc.MP (2)</span></button>
     </div>
   </div>
 
@@ -64,86 +78,24 @@
 const canvas = document.getElementById('juego');
 const ctx = canvas.getContext('2d');
 const TILE = 48;
-let miId = null, mapa = [], jugadores = {}, monstruos = [], efectos = [], proyectiles = [], tiempo = 0, ultimoPaso = 0;
+let miId = null, mapa = [], jugadores = {}, monstruos = [], npcs = [], efectos = [], proyectiles = [], tiempo = 0, ultimoPaso = 0;
 
-// --- MOTOR DE SPRITES PIXEL-ART (Matriz 12x12 a Canvas nitido) ---
 const PALETA = {
   '.': null, 'K': '#141414', 'S': '#f4c095', 'H': '#5c3a21', 'B': '#3a86ff',
   'A': '#adb5bd', 'D': '#6c757d', 'R': '#d90429', 'G': '#2b9348', 'L': '#55a630',
-  'Y': '#ffd166', 'W': '#ffffff', 'O': '#9c6644', 'M': '#7209b7', 'F': '#f77f00'
+  'Y': '#ffd166', 'W': '#ffffff', 'O': '#9c6644', 'M': '#7209b7', 'F': '#f77f00', 'C': '#90e0ef'
 };
 
 const SPRITES_DATA = {
-  Caballero: [
-    '....AAAA....',
-    '...AAAAAA...',
-    '...AKSSKA...',
-    '....SSSS....',
-    '..AABBBBAA..',
-    '.WAABBBBAAW.',
-    '.W..BBBB..W.',
-    '....DDDD....',
-    '....D..D....',
-    '...KK..KK...'
-  ],
-  Arquero: [
-    '....GGGG....',
-    '...GGGGGG...',
-    '...GKSSKG...',
-    '....SSSS....',
-    '..OOGGGGOO..',
-    '.WOOGGGGOOY.',
-    '.W..GGGG..Y.',
-    '....OOOO....',
-    '....O..O....',
-    '...KK..KK...'
-  ],
-  Mago: [
-    '.....MM.....',
-    '....MMMM....',
-    '...MMMMMM...',
-    '...MKSSKM...',
-    '..MMMMMMMM..',
-    '.FMMMMMMMMW.',
-    '.O.MMMMMM.W.',
-    '...MMMMMM...',
-    '....M..M....',
-    '...KK..KK...'
-  ],
-  lobo: [
-    '............',
-    '..K......K..',
-    '.KDK....KDK.',
-    '.DDDDDDDDDD.',
-    '.DRDDDDDDRD.',
-    '.DDDDDDDDDD.',
-    '..DDDDDDDD..',
-    '..D.D..D.D..',
-    '..K.K..K.K..'
-  ],
-  orco: [
-    '...LLLLLL...',
-    '..LLLLLLLL..',
-    '..LKLLLLKL..',
-    '..LLWLLWLL..',
-    '.OOLLLLLLOO.',
-    'WOOLLLLLLOOW',
-    'W..LLLLLL..W',
-    '...OOOOOO...',
-    '...O....O...',
-    '..KK....KK..'
-  ],
-  dragon: [
-    '.R........R.',
-    'RRR..RR..RRR',
-    'RRRRRRRRRRRR',
-    'RRRYRRRRRYRR',
-    '.RRRRRRRRRR.',
-    '..RRYYYYRR..',
-    '.RRRYYYYRRR.',
-    'RRRR....RRRR',
-    'KK........KK'
-  ]
+  Caballero: ['....AAAA....','...AAAAAA...','...AKSSKA...','....SSSS....','..AABBBBAA..','.WAABBBBAAW.','.W..BBBB..W.','....DDDD....','....D..D....','...KK..KK...'],
+  Arquero:   ['....GGGG....','...GGGGGG...','...GKSSKG...','....SSSS....','..OOGGGGOO..','.WOOGGGGOOY.','.W..GGGG..Y.','....OOOO....','....O..O....','...KK..KK...'],
+  Mago:      ['.....MM.....','....MMMM....','...MMMMMM...','...MKSSKM...','..MMMMMMMM..','.FMMMMMMMMW.','.O.MMMMMM.W.','...MMMMMM...','....M..M....','...KK..KK...'],
+  npc_maya:  ['....YYYY....','...YYYYYY...','...YKSSKY...','....SSSS....','..MMMMMMMM..','.CMMMMMMMMC.','.C..MMMM..C.','....MMMM....','...KK..KK...'],
+  npc_jack:  ['...KKKKKK...','..KKKKKKKK..','...YKSSKY...','....SSSS....','..RRYYYYRR..','.WRRYYYYRRW.','....BBBB....','....B..B....','...KK..KK...'],
+  lobo:      ['............','..K......K..','.KDK....KDK.','.DDDDDDDDDD.','.DRDDDDDDRD.','.DDDDDDDDDD.','..DDDDDDDD..','..D.D..D.D..','..K.K..K.K..'],
+  orco:      ['...LLLLLL...','..LLLLLLLL..','..LKLLLLKL..','..LLWLLWLL..','.OOLLLLLLOO.','WOOLLLLLLOOW','W..LLLLLL..W','...OOOOOO...','...O....O...','..KK....KK..'],
+  yeti:      ['...WWWWWW...','..WWWWWWWW..','..WKWWWWKW..','..WWCWWCWW..','.WWWWWWWWWW.','WWWWWWWWWWWW','W..WWWWWW..W','...CCCCCC...','...C....C...','..KK....KK..'],
+  dragon:    ['.R........R.','RRR..RR..RRR','RRRRRRRRRRRR','RRRYRRRRRYRR','.RRRRRRRRRR.','..RRYYYYRR..','.RRRYYYYRRR.','RRRR....RRRR','KK........KK']
 };
 
 const SPRITES_CACHE = {};
@@ -159,10 +111,7 @@ function crearSprite(nombre) {
   for (let r = 0; r < mat.length; r++) {
     for (let col = 0; col < mat[r].length; col++) {
       const color = PALETA[mat[r][col]];
-      if (color) {
-        xctx.fillStyle = color;
-        xctx.fillRect(offX + col * pxSize, offY + r * pxSize, Math.ceil(pxSize), Math.ceil(pxSize));
-      }
+      if (color) { xctx.fillStyle = color; xctx.fillRect(offX + col * pxSize, offY + r * pxSize, Math.ceil(pxSize), Math.ceil(pxSize)); }
     }
   }
   SPRITES_CACHE[nombre] = c;
@@ -177,13 +126,14 @@ ws.onclose = () => document.getElementById('hud-conn').innerText = '🔴 Offline
 
 ws.onmessage = (e) => {
   const d = JSON.parse(e.data);
-  if (d.tipo === 'init') { miId = d.id; mapa = d.mapa; jugadores = d.jugadores; monstruos = d.monstruos; actualizarHUD(); }
+  if (d.tipo === 'init') { miId = d.id; mapa = d.mapa; jugadores = d.jugadores; monstruos = d.monstruos; npcs = d.npcs || []; actualizarHUD(); }
   if (d.tipo === 'nuevo' || d.tipo === 'actualizar') { jugadores[d.jugador.id] = d.jugador; actualizarHUD(); }
   if (d.tipo === 'desconectar') delete jugadores[d.id];
   if (d.tipo === 'monstruos') monstruos = d.monstruos;
   if (d.tipo === 'mapa_tile') { if (mapa[d.y]) mapa[d.y][d.x] = d.val; }
-  if (d.tipo === 'efecto') efectos.push({ x: d.x, y: d.y, texto: d.texto, color: d.color || '#ffd166', vida: 35 });
+  if (d.tipo === 'efecto') efectos.push({ x: d.x, y: d.y, texto: d.texto, color: d.color || '#ffd166', vida: 38 });
   if (d.tipo === 'proyectil') proyectiles.push({ x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, subtipo: d.subtipo, prog: 0 });
+  if (d.tipo === 'abrir_tienda') { document.getElementById('tienda-modal').style.display = 'block'; }
 };
 
 function enviar(tipo, extra = {}) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ tipo, ...extra })); }
@@ -197,8 +147,8 @@ function mover(dx, dy) {
   enviar('mover', { dx, dy });
 }
 
-function toggleMochila() {
-  const m = document.getElementById('mochila-modal');
+function toggleModal(id) {
+  const m = document.getElementById(id);
   m.style.display = m.style.display === 'block' ? 'none' : 'block';
   actualizarHUD();
 }
@@ -207,10 +157,17 @@ function actualizarHUD() {
   const p = jugadores[miId];
   if (!p) return;
   document.getElementById('hud-nombre').innerText = p.id;
-  document.getElementById('hud-clase').innerText = `${p.clase} (${p.arma})`;
+  document.getElementById('hud-clase').innerText = `${p.clase}`;
   document.getElementById('hud-hp').innerText = `❤️ ${p.hp}/${p.maxHp}`;
-  document.getElementById('hud-lvl').innerText = `⭐ Nvl ${p.nivel} (${p.xp}xp)`;
-  document.getElementById('hud-inv').innerText = `🪵${p.inv.madera} ⛏️${p.inv.hierro} 💰${p.inv.oro}`;
+  document.getElementById('hud-mp').innerText = `💧 ${p.mana}/${p.maxMana}`;
+  document.getElementById('hud-lvl').innerText = `⭐ Nvl ${p.nivel}`;
+  document.getElementById('hud-inv').innerText = `💰${p.inv.oro} 🪵${p.inv.madera} ⛏️${p.inv.hierro}`;
+  document.getElementById('txt-php').innerText = `Poc.HP (${p.inv.pocionHp})`;
+  document.getElementById('txt-pmp').innerText = `Poc.MP (${p.inv.pocionMp})`;
+
+  document.getElementById('mision-bar').innerText = p.mision
+    ? `📜 Misión: Caza ${p.mision.objetivo} (${p.mision.actual}/${p.mision.meta}) — Recompensa: ${p.mision.recompensaOro}g`
+    : '📜 Sin misión activa (Acércate al Capitán Jack y pulsa Hablar/Talar)';
 
   const cont = document.getElementById('lista-arsenal');
   cont.innerHTML = '';
@@ -221,11 +178,11 @@ function actualizarHUD() {
     btn.onclick = () => enviar('equipar', { arma: a });
     cont.appendChild(btn);
   });
-  document.getElementById('info-skills').innerText = `Oficios: Tala Nvl ${p.skills.tala} | Minería Nvl ${p.skills.mineria} | Herrería Nvl ${p.skills.herreria}`;
+  document.getElementById('info-skills').innerText = `XP: ${p.xp}/${p.nivel*60} | Tala:${p.skills.tala} Minería:${p.skills.mineria} Herrería:${p.skills.herreria}`;
 }
 
 function dibujarTile(t, x, y, px, py) {
-  if (t === 1) { // Agua con espuma animada
+  if (t === 1) {
     const ola = Math.sin(tiempo * 2.5 + x + y) * 14;
     ctx.fillStyle = `rgb(16, ${90 + ola}, 168)`;
     ctx.fillRect(px, py, TILE, TILE);
@@ -234,87 +191,73 @@ function dibujarTile(t, x, y, px, py) {
     return;
   }
 
-  // Hierba pixelada con textura orgánica
+  if (t === 10) { // Nieve Isla Helada
+    ctx.fillStyle = (x + y) % 2 === 0 ? '#e0fbfc' : '#caf0f8';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#90e0ef';
+    ctx.fillRect(px + 12, py + 14, 4, 4);
+    return;
+  }
+
+  // Hierba base
   ctx.fillStyle = (x + y) % 2 === 0 ? '#286636' : '#245d31';
   ctx.fillRect(px, py, TILE, TILE);
   ctx.fillStyle = '#368246';
   ctx.fillRect(px + 8, py + 10, 4, 4);
   ctx.fillRect(px + 30, py + 28, 4, 4);
-  ctx.fillStyle = '#1c4a26';
-  ctx.fillRect(px + 22, py + 14, 4, 4);
 
-  if (t === 2) { // Camino de tierra con piedritas
-    ctx.fillStyle = '#8a653e';
-    ctx.fillRect(px, py, TILE, TILE);
-    ctx.fillStyle = '#6e4e2e';
-    ctx.fillRect(px + 6, py + 6, 8, 6);
-    ctx.fillRect(px + 28, py + 28, 10, 8);
-    ctx.fillStyle = '#a37b50';
-    ctx.fillRect(px + 18, py + 16, 6, 6);
-  } else if (t === 3) { // Pino Pixel-Art detallado
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.ellipse(px + 26, py + 40, 16, 7, 0, 0, Math.PI*2); ctx.fill();
+  if (t === 2) {
+    ctx.fillStyle = '#8a653e'; ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#6e4e2e'; ctx.fillRect(px + 6, py + 6, 8, 6); ctx.fillRect(px + 28, py + 28, 10, 8);
+  } else if (t === 3) {
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(px + 26, py + 40, 16, 7, 0, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#4a2c14'; ctx.fillRect(px + 20, py + 28, 8, 12);
     ctx.fillStyle = '#133c20'; ctx.fillRect(px + 8, py + 22, 32, 8);
     ctx.fillStyle = '#1b542d'; ctx.fillRect(px + 12, py + 14, 24, 8);
     ctx.fillStyle = '#256e3b'; ctx.fillRect(px + 16, py + 6, 16, 8);
-    ctx.fillStyle = '#328c4d'; ctx.fillRect(px + 20, py + 2, 8, 4);
-  } else if (t === 4) { // Adoquines estilo Tibia
+  } else if (t === 4) {
     ctx.fillStyle = '#5a6069'; ctx.fillRect(px, py, TILE, TILE);
-    ctx.fillStyle = '#6c737d';
-    ctx.fillRect(px + 2, py + 2, 20, 20);
-    ctx.fillRect(px + 26, py + 26, 20, 20);
+    ctx.fillStyle = '#6c737d'; ctx.fillRect(px + 2, py + 2, 20, 20); ctx.fillRect(px + 26, py + 26, 20, 20);
     ctx.strokeStyle = '#3d4147'; ctx.strokeRect(px, py, TILE, TILE);
-  } else if (t === 5) { // Muro de Castillo con almenas
+  } else if (t === 5) {
     ctx.fillStyle = '#2b2d33'; ctx.fillRect(px, py, TILE, TILE);
     ctx.fillStyle = '#4a4e59'; ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 10);
-    ctx.fillStyle = '#636875';
-    ctx.fillRect(px + 4, py + 4, 12, 8);
-    ctx.fillRect(px + 28, py + 4, 12, 8);
-  } else if (t === 6) { // Muelle de madera
+    ctx.fillStyle = '#636875'; ctx.fillRect(px + 4, py + 4, 12, 8); ctx.fillRect(px + 28, py + 4, 12, 8);
+  } else if (t === 6) {
     ctx.fillStyle = '#5c3814'; ctx.fillRect(px, py, TILE, TILE);
-    ctx.fillStyle = '#8f5b28';
-    ctx.fillRect(px + 2, py + 4, TILE - 4, 10);
-    ctx.fillRect(px + 2, py + 19, TILE - 4, 10);
-    ctx.fillRect(px + 2, py + 34, TILE - 4, 10);
-  } else if (t === 7 || t === 9) { // Roca de Hierro (7) o Oro (9)
+    ctx.fillStyle = '#8f5b28'; ctx.fillRect(px + 2, py + 4, TILE - 4, 10); ctx.fillRect(px + 2, py + 19, TILE - 4, 10); ctx.fillRect(px + 2, py + 34, TILE - 4, 10);
+  } else if (t === 7 || t === 9) {
     ctx.fillStyle = '#3d405b'; ctx.fillRect(px + 8, py + 14, 32, 24);
     ctx.fillStyle = '#5c6082'; ctx.fillRect(px + 12, py + 10, 24, 20);
     ctx.fillStyle = t === 9 ? '#ffd166' : '#d8e2dc';
-    ctx.fillRect(px + 16, py + 16, 6, 6);
-    ctx.fillRect(px + 26, py + 22, 6, 6);
-  } else if (t === 8) { // Yunque
+    ctx.fillRect(px + 16, py + 16, 6, 6); ctx.fillRect(px + 26, py + 22, 6, 6);
+  } else if (t === 8) {
     ctx.fillStyle = '#5a6069'; ctx.fillRect(px, py, TILE, TILE);
     ctx.fillStyle = '#1b1d21'; ctx.fillRect(px + 10, py + 20, 28, 10);
     ctx.fillStyle = '#343a40'; ctx.fillRect(px + 16, py + 30, 16, 8);
   }
 }
 
-function dibujarEntidad(x, y, nombre, hp, maxHp, spriteName, esMontura) {
+function dibujarEntidad(x, y, nombre, hp, maxHp, spriteName, esMontura, esNpc) {
   const px = x * TILE, py = y * TILE;
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath(); ctx.ellipse(px + 24, py + 42, 14, 6, 0, 0, Math.PI*2); ctx.fill();
 
   if (esMontura) {
-    ctx.fillStyle = '#6f3e18';
-    ctx.fillRect(px + 10, py + 24, 28, 14);
-    ctx.fillRect(px + 32, py + 14, 8, 14);
-    ctx.fillStyle = '#2b1708';
-    ctx.fillRect(px + 12, py + 38, 4, 6);
-    ctx.fillRect(px + 30, py + 38, 4, 6);
+    ctx.fillStyle = '#6f3e18'; ctx.fillRect(px + 10, py + 24, 28, 14); ctx.fillRect(px + 32, py + 14, 8, 14);
   }
 
   const offY = esMontura ? -9 : 0;
-  const spr = crearSprite(spriteName);
-  ctx.drawImage(spr, px, py + offY);
+  ctx.drawImage(crearSprite(spriteName), px, py + offY);
 
-  // Barra de vida estilo Tibia
-  const pct = Math.max(0, hp / maxHp);
-  ctx.fillStyle = '#000'; ctx.fillRect(px + 6, py - 4 + offY, 36, 5);
-  ctx.fillStyle = pct > 0.5 ? '#06d6a0' : '#ef476f';
-  ctx.fillRect(px + 7, py - 3 + offY, 34 * pct, 3);
+  if (!esNpc) {
+    const pct = Math.max(0, hp / maxHp);
+    ctx.fillStyle = '#000'; ctx.fillRect(px + 6, py - 4 + offY, 36, 5);
+    ctx.fillStyle = pct > 0.5 ? '#06d6a0' : '#ef476f';
+    ctx.fillRect(px + 7, py - 3 + offY, 34 * pct, 3);
+  }
 
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = esNpc ? '#ffd166' : '#fff';
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(nombre, px + 24, py - 8 + offY);
@@ -336,22 +279,23 @@ function loop() {
       }
     }
 
-    // Barcos atracados en ambos muelles
-    [29, 34].forEach(bx => {
-      ctx.fillStyle = '#5c3814'; ctx.fillRect(bx * TILE + 6, 9 * TILE + 14, 36, 22);
-      ctx.fillStyle = '#f8f9fa'; ctx.fillRect(bx * TILE + 22, 9 * TILE + 2, 12, 14);
+    // Barcos en los 4 muelles
+    [[29,20], [34,20], [11,13], [11,10]].forEach(([bx, by]) => {
+      ctx.fillStyle = '#5c3814'; ctx.fillRect(bx * TILE + 6, by * TILE + 14, 36, 22);
+      ctx.fillStyle = '#f8f9fa'; ctx.fillRect(bx * TILE + 22, by * TILE + 2, 12, 14);
     });
 
+    npcs.forEach(n => dibujarEntidad(n.x, n.y, n.nombre, 100, 100, n.sprite, false, true));
+
     monstruos.forEach(m => {
-      if (m.hp > 0) dibujarEntidad(m.x, m.y, `${m.nombre} [${m.nivel}]`, m.hp, m.maxHp, m.sprite, false);
+      if (m.hp > 0) dibujarEntidad(m.x, m.y, `${m.nombre} [${m.nivel}]`, m.hp, m.maxHp, m.sprite, false, false);
     });
 
     for (let id in jugadores) {
       const p = jugadores[id];
-      dibujarEntidad(p.x, p.y, p.id, p.hp, p.maxHp, p.clase, p.montura);
+      dibujarEntidad(p.x, p.y, p.id, p.hp, p.maxHp, p.clase, p.montura, false);
     }
 
-    // Proyectiles (Flechas o Bolas de Fuego)
     proyectiles.forEach((pr, i) => {
       pr.prog += 0.15;
       const cx = (pr.x1 + (pr.x2 - pr.x1) * pr.prog) * TILE + 24;
@@ -363,8 +307,8 @@ function loop() {
 
     efectos.forEach((ef, idx) => {
       ctx.fillStyle = ef.color;
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(ef.texto, ef.x * TILE + 24, ef.y * TILE - (35 - ef.vida));
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(ef.texto, ef.x * TILE + 24, ef.y * TILE - (38 - ef.vida));
       ef.vida--;
       if (ef.vida <= 0) efectos.splice(idx, 1);
     });
